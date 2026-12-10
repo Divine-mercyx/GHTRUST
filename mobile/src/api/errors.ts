@@ -55,6 +55,7 @@ const COPY: Record<string, string> = {
   ACCOUNT_INACTIVE: 'Your account is not active. Please contact GH Trust.',
   BVN_NOT_FOUND: "We couldn't find that BVN. Check the 11 digits and try again.",
   KYC_UNAVAILABLE: "We couldn't verify your BVN right now. Please try again shortly.",
+  UNDERAGE: 'You must be at least 18 to open a GH Trust account.',
   BVN_NO_PHONE: "There's no phone number on your BVN record, so we can't send you a code. Please visit a GH Trust branch.",
   REGISTRATION_EXPIRED: 'This sign-up has expired. Please start again with your BVN.',
   SELFIE_UNREADABLE: "We couldn't see your face clearly. Try again facing the camera in good light.",

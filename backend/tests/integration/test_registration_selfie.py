@@ -221,6 +221,19 @@ class TestBvnLookupErrors:
         assert res.status_code == 422
         assert res.json()["code"] == "BVN_NO_PHONE"
 
+    async def test_under_18_is_refused_before_any_code_is_sent(self, api_client, db_session):
+        from tests.conftest import make_dojah_entity
+
+        entity = make_dojah_entity(date_of_birth="2015-06-01")  # birthday edge cases: tests/unit/test_age_check.py
+        with (
+            patch("app.integrations.dojah.client.DojahClient.lookup_bvn_advanced", AsyncMock(return_value=entity)),
+            patch("app.core.rate_limit.OtpService.send", AsyncMock(return_value=300)) as send,
+        ):
+            res = await api_client.post("/api/v1/auth/register/bvn", json={"bvn": TEST_BVN})
+        assert res.status_code == 403 and res.json()["code"] == "UNDERAGE"
+        send.assert_not_awaited()
+        assert (await db_session.execute(select(Customer))).first() is None
+
     async def test_provider_problem_is_503_not_the_customers_fault(self, api_client):
         with patch(
             "app.integrations.dojah.client.DojahClient.lookup_bvn_advanced",

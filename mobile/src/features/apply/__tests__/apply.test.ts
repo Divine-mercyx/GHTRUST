@@ -1,6 +1,6 @@
 import { describe, expect, it } from '@jest/globals';
 import type { FieldDef } from '../config';
-import { guarantorOptional, maxTenureMonths, pagesFor, submitProblems } from '../config';
+import { guarantorOptional, maxTenureMonths, pagesFor, submitProblems, tenureRange } from '../config';
 import { isPhone, payloadFor, validateField, validateGuarantors, type Draft } from '../draft';
 
 const field = (kind: FieldDef['kind'], extra: Partial<FieldDef> = {}): FieldDef =>
@@ -44,6 +44,18 @@ describe('tenure limits', () => {
     expect(pages[pages.length - 1].id).toBe('review');
     expect(pages.find((p) => p.id === 'business')?.stepIndex).toBe(2);
   });
+  it('holds personal loans to at least 3 months', () => {
+    const tenure = pagesFor(['universal_form'], 120, null, 3)
+      .flatMap((p) => p.fields ?? [])
+      .find((f) => f.key === 'tenure_months');
+    expect([tenure?.min, tenure?.max, tenure?.hint]).toEqual([3, 4, '3 to 4 months.']);
+  });
+  it("describes each product's repayment period", () => {
+    expect(tenureRange(120, 3)).toBe('3 to 4 months');
+    expect(tenureRange(null, 3)).toBe('From 3 months');
+    expect(tenureRange(180, 1)).toBe('Up to 6 months');
+    expect(tenureRange(null, 1)).toBeNull();
+  });
 });
 
 describe('submit problems', () => {
@@ -53,11 +65,13 @@ describe('submit problems', () => {
       'Missing universal form field: bank_account_number',
       'Missing document: Bank statement (6 months)',
       'At least one guarantor is required',
+      "Tenure of 2 months is below this product's minimum of 3 months",
     ]);
     expect(problems).toEqual([
       { text: 'Add the bank account for your loan.', page: 'bank' },
       { text: 'Upload your bank statement (6 months).', page: 'documents' },
       { text: 'Add at least one guarantor.', page: 'guarantor' },
+      { text: 'This loan is repaid over at least 3 months. Choose a longer repayment period.', page: 'request' },
     ]);
   });
 });

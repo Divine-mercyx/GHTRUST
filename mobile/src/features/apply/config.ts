@@ -241,6 +241,14 @@ export function maxTenureMonths(maxTenureDays: number | null | undefined): numbe
   return Math.max(1, Math.floor(maxTenureDays / DAYS_PER_MONTH));
 }
 
+/** "3 to 4 months", "Up to 6 months", "From 3 months": a product's repayment period for the customer. */
+export function tenureRange(maxTenureDays: number | null | undefined, minMonths = 1): string | null {
+  const max = Math.max(maxTenureMonths(maxTenureDays), minMonths);
+  if (!maxTenureDays) return minMonths > 1 ? `From ${minMonths} months` : null;
+  if (minMonths > 1) return minMonths === max ? `${max} months` : `${minMonths} to ${max} months`;
+  return `Up to ${max} month${max === 1 ? '' : 's'}`;
+}
+
 /** Products where a guarantor is one option (or collateral), only needed from an amount up. */
 export function guarantorOptional(rules: Record<string, unknown> | null | undefined): boolean {
   return rules?.security_from_amount != null;
@@ -248,25 +256,27 @@ export function guarantorOptional(rules: Record<string, unknown> | null | undefi
 
 /**
  * Screens for a product, each tagged with its backend step (1-based, for `step`).
- * The tenure field is capped at the product's own limit, so a customer can't submit a
- * tenure that staff would later be unable to disburse.
+ * The tenure field is kept within the product's own limits (personal loans: at least 3
+ * months), so a customer can't submit a tenure that staff would later be unable to disburse.
  */
 export function pagesFor(
   workflowSteps: string[],
   maxTenureDays?: number | null,
   rules?: Record<string, unknown> | null,
+  minMonths = 1,
 ): WizardPage[] {
-  const maxMonths = maxTenureMonths(maxTenureDays);
+  const maxMonths = Math.max(maxTenureMonths(maxTenureDays), minMonths);
   // LPO financing is repaid in one payment when the client pays the invoice.
   const oneOff = workflowSteps.includes('lpo_details');
   const securityFrom = Number(rules?.security_from_amount ?? 0);
   const tenure = (f: FieldDef): FieldDef => ({
     ...f,
     label: oneOff ? 'When will your client pay? (months)' : f.label,
+    min: minMonths,
     max: maxMonths,
     hint: oneOff
       ? 'You repay in one payment at the end of this period.'
-      : `Up to ${maxMonths} month${maxMonths === 1 ? '' : 's'}.`,
+      : `${tenureRange(maxTenureDays, minMonths) ?? `Up to ${maxMonths} months`}.`,
   });
   const withLimits = (page: PageDef): PageDef => {
     if (page.id === 'guarantor' && securityFrom) {
@@ -330,7 +340,10 @@ export function submitProblems(errors: string[]): SubmitProblem[] {
     else if (lower.includes('trade type')) add({ text: 'Tell us what your business sells.', page: 'business' });
     else if (lower.includes('employer') || lower.includes('salary')) add({ text: 'Add your employer and the day you’re paid.', page: 'employment' });
     else if (lower.includes('student') || lower.includes('school')) add({ text: 'Add the student’s and school’s details.', page: 'student' });
-    else if (lower.includes('tenure')) add({ text: 'Choose a shorter repayment period for this loan.', page: 'request' });
+    else if (lower.includes('tenure') && lower.includes('minimum')) {
+      const months = /minimum of (\d+)/.exec(lower)?.[1] ?? '3';
+      add({ text: `This loan is repaid over at least ${months} months. Choose a longer repayment period.`, page: 'request' });
+    } else if (lower.includes('tenure')) add({ text: 'Choose a shorter repayment period for this loan.', page: 'request' });
     else if (lower.includes('asset')) add({ text: 'Describe the asset and add its price.', page: 'asset' });
     else if (lower.includes('issuing organisation')) add({ text: 'Add who issued the LPO and its value.', page: 'lpo' });
     else if (lower.includes('group')) add({ text: 'Check your group’s name, leader and number of members (2 to 15).', page: 'group' });

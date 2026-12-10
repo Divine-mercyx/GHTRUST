@@ -3,7 +3,7 @@ from datetime import date, datetime
 from decimal import Decimal
 from typing import Generic, TypeVar
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, computed_field, field_validator
 
 
 class LoanProductCode(str, enum.Enum):
@@ -313,6 +313,14 @@ class LoanProductResponse(BaseModel):
     required_document_types: list[str]
     workflow_steps: list[str]
     eligibility_rules: dict
+
+    @computed_field  # type: ignore[prop-decorator]
+    @property
+    def min_tenure_months(self) -> int:
+        """Shortest tenure allowed: 3 months for personal loans, 1 for business financing."""
+        from app.modules.loans.constants import min_tenure_months
+
+        return min_tenure_months(self.code)
 
 
 class DocumentChecklistItem(BaseModel):

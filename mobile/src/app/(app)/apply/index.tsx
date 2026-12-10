@@ -11,7 +11,7 @@ import { Card } from '@/components/Card';
 import { Screen } from '@/components/Screen';
 import { Banner, CardSkeleton, EmptyState, ErrorState } from '@/components/States';
 import { Text } from '@/components/Text';
-import { maxTenureMonths } from '@/features/apply/config';
+import { tenureRange } from '@/features/apply/config';
 import { eligibilityLines } from '@/lib/eligibility';
 import { keys, useApplications, useProducts } from '@/lib/queries';
 import { CADENCE } from '@/lib/status';
@@ -53,8 +53,7 @@ export default function ChooseProduct() {
   return (
     <Screen edges={['bottom']}>
       <Text variant="small" muted style={{ marginBottom: space.xs }}>
-        Choose the loan that fits. You can save and finish later — same flow as leading finance apps, with clear
-        rates up front.
+        Choose the loan that fits. Every rate and fee is shown up front, and you can save and finish later.
       </Text>
       {create.error ? <Banner message={messageFor(create.error)} /> : null}
       {products.isPending ? (
@@ -101,7 +100,9 @@ export default function ChooseProduct() {
                   <Chip accent text={rateLabel(p.interest_rate_pct_monthly, p.interest_method)} />
                   <Chip text={`${Number(p.processing_fee_pct)}% fee`} />
                   <Chip text={p.repayment_cadence_options.map((c) => CADENCE[c] ?? c).join(' / ')} />
-                  {p.max_tenure_days ? <Chip text={`Up to ${maxTenureMonths(p.max_tenure_days)} months`} /> : null}
+                  {tenureRange(p.max_tenure_days, p.min_tenure_months ?? 1) ? (
+                    <Chip text={tenureRange(p.max_tenure_days, p.min_tenure_months ?? 1)!} />
+                  ) : null}
                 </View>
                 {rules.length > 0 || p.required_document_types.length > 0 ? (
                   <View style={styles.rules} accessibilityLabel={`Who can apply: ${rules.join('. ')}`}>

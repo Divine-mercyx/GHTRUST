@@ -52,4 +52,18 @@ describe('loan eligibility', () => {
     ).toEqual(['In business for at least 3 years', 'Proof of your shop or business premises', 'Minimum turnover: 500000', 'Has bvn']);
     expect(eligibilityLines(null)).toEqual([]);
   });
+
+  it('describes the asset loan rules in words, never as raw values', () => {
+    const lines = eligibilityLines({
+      asset_owner_until_paid: 'ghtrust_international_ltd',
+      requires_court_affidavit: true,
+      requires_verifiable_income: true,
+    });
+    expect(lines).toEqual([
+      'The asset stays in GH Trust’s name until the loan is repaid',
+      'A sworn court affidavit',
+      'Income we can verify',
+    ]);
+    expect(lines.join(' ')).not.toContain('_');
+  });
 });

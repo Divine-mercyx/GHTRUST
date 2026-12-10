@@ -129,6 +129,8 @@ export function CreateProductDialog({ open, existingCodes, onClose, onCreate }: 
     if (maxMonths) {
       const m = Number(maxMonths)
       if (!Number.isInteger(m) || m < 1 || m > 60) p.maxMonths = 'Whole months from 1 to 60.'
+      // New products count as personal loans, which must run for at least 3 months.
+      else if (m < 3) p.maxMonths = 'At least 3 months: personal loans must run for 3 months or more.'
     }
     if (penalty) {
       const pen = Number(penalty)
@@ -234,7 +236,7 @@ export function CreateProductDialog({ open, existingCodes, onClose, onCreate }: 
                   <option value="one_off">One-off charge (rate charged once, e.g. LPO)</option>
                 </select>
               </Field>
-              <Field label="Longest tenure (months)" hint="Blank = no limit (app allows up to 24)." error={show('maxMonths')}>
+              <Field label="Longest tenure (months)" hint="3 to 60. Blank = no limit (app allows up to 24)." error={show('maxMonths')}>
                 <input value={maxMonths} onChange={(e) => setMaxMonths(e.target.value)} inputMode="numeric" placeholder="12" className={input} />
               </Field>
               <Field label="Late penalty (% per day)" hint="Optional." error={show('penalty')}>

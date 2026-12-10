@@ -157,7 +157,7 @@ Branch on `code`, show `detail`. Codes you should handle explicitly:
 |---|---|
 | `OTP_INVALID`, `OTP_EXPIRED`, `OTP_ATTEMPTS_EXCEEDED` | OTP screen states |
 | `RATE_LIMITED` (429) | back off using `Retry-After` |
-| `BVN_NOT_FOUND`, `KYC_UNAVAILABLE`, `ACCOUNT_EXISTS`, `PHONE_IN_USE`, `ACCOUNT_RESTRICTED` | onboarding |
+| `BVN_NOT_FOUND`, `KYC_UNAVAILABLE`, `ACCOUNT_EXISTS`, `PHONE_IN_USE`, `ACCOUNT_RESTRICTED`, `UNDERAGE` (BVN date of birth under 18) | onboarding |
 | `SMS_UNAVAILABLE` (503) | "couldn't send code, try again" |
 | `TOKEN_INVALID` | refresh and retry |
 | `SESSION_REVOKED`, `ACCOUNT_INACTIVE`, `REFRESH_TOKEN_INVALID`, `REFRESH_TOKEN_REUSED` | sign in again |

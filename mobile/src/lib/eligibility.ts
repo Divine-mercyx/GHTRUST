@@ -31,6 +31,9 @@ const KNOWN: Record<string, (v: unknown) => string | null> = {
   max_group_members: (v) => `Groups of up to ${v} members who know each other`,
   group_guarantee: (v) => (v ? 'Members share responsibility for repayment' : null),
   repayment_starts_after_days: (v) => `Repayments start ${v} days after payout`,
+  asset_owner_until_paid: (v) => (v ? 'The asset stays in GH Trust’s name until the loan is repaid' : null),
+  requires_court_affidavit: (v) => (v ? 'A sworn court affidavit' : null),
+  requires_verifiable_income: (v) => (v ? 'Income we can verify' : null),
 };
 
 export function eligibilityLines(rules: Record<string, unknown> | null | undefined): string[] {
