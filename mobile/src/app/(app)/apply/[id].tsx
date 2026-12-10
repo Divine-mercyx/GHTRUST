@@ -70,7 +70,7 @@ function pageValid(page: WizardPage, draft: Draft, application: Application, pro
 function Wizard({ application, product }: { application: Application; product: LoanProduct }) {
   const queryClient = useQueryClient();
   const pages = useMemo(
-    () => pagesFor(product.workflow_steps, product.max_tenure_days, rulesOf(product)),
+    () => pagesFor(product.workflow_steps, product.max_tenure_days, rulesOf(product), product.min_tenure_months ?? 1),
     [product],
   );
   const [draft, setDraft] = useState<Draft>(() => draftFrom(application));

@@ -36,6 +36,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.core.errors import AppError, ErrorCode
+from app.modules.loans.constants import min_tenure_months
 from app.modules.loans.models import Loan, LoanApplication, LoanRepayment, RepaymentSchedule
 from app.modules.loans.schemas import (
     InstallmentStatus,
@@ -213,6 +214,14 @@ def validate_terms(application: LoanApplication) -> tuple[int, RepaymentCadence]
             "Set the approved tenure (months) before disbursing.",
         )
     product = application.product
+    shortest = min_tenure_months(product.code if product else None)
+    if tenure < shortest:
+        raise AppError(
+            status.HTTP_409_CONFLICT,
+            ErrorCode.APPLICATION_INCOMPLETE,
+            f"Tenure of {tenure} month{'s' if tenure != 1 else ''} is below this product's minimum of "
+            f"{shortest} months.",
+        )
     if product and product.max_tenure_days and tenure * DAYS_PER_MONTH > product.max_tenure_days:
         raise AppError(
             status.HTTP_409_CONFLICT,

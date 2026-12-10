@@ -4388,6 +4388,11 @@ export interface components {
             workflow_steps: string[];
             /** Eligibility Rules */
             eligibility_rules: Record<string, never>;
+            /**
+             * Min Tenure Months
+             * @description Shortest tenure allowed: 3 months for personal loans, 1 for business financing.
+             */
+            readonly min_tenure_months: number;
         };
         /** LoanProductToggleRequest */
         LoanProductToggleRequest: {

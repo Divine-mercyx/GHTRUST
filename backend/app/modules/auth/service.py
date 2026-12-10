@@ -45,12 +45,40 @@ def _validate_bvn(bvn: str) -> str:
 
 
 def _parse_dob(dob_str: str | None) -> date | None:
+    """BVN records give the date as 1995-03-15, and sometimes as 15-Mar-1995 or 15-03-1995."""
     if not dob_str:
         return None
-    try:
-        return date.fromisoformat(dob_str)
-    except ValueError:
-        return None
+    dob_str = dob_str.strip()
+    for fmt in ("%Y-%m-%d", "%d-%b-%Y", "%d-%m-%Y", "%d/%m/%Y"):
+        try:
+            return datetime.strptime(dob_str, fmt).date()
+        except ValueError:
+            continue
+    return None
+
+
+MIN_AGE = 18
+
+
+def _age_on(dob: date, today: date) -> int:
+    return today.year - dob.year - ((today.month, today.day) < (dob.month, dob.day))
+
+
+def _require_adult(dob: date | None, *, today: date | None = None) -> None:
+    """
+    Accounts are for adults only (loans and the Play listing's 18+ target audience).
+    A BVN record with no readable date of birth is let through and logged: it can't be
+    checked, and turning such people away would block adults over a data gap.
+    """
+    if dob is None:
+        logger.warning("register_bvn_no_date_of_birth")
+        return
+    if _age_on(dob, today or date.today()) < MIN_AGE:
+        raise AppError(
+            status.HTTP_403_FORBIDDEN,
+            ErrorCode.UNDERAGE,
+            f"You must be at least {MIN_AGE} to open a GH Trust account.",
+        )
 
 
 SELFIE_TICKET_SECONDS = 30 * 60
@@ -154,6 +182,9 @@ class AuthService:
                 "There's no phone number on this BVN record, so we can't send you a code. "
                 "Please visit a branch to open your account.",
             )
+        # Before anything is saved or an SMS code is sent.
+        _require_adult(_parse_dob(entity.date_of_birth))
+
         phone = Customer.normalize_phone(entity.phone_number1)
 
         # Phone numbers are unique per customer; a second BVN registered to the same
@@ -255,6 +286,8 @@ class AuthService:
 
         if customer.watch_listed and customer.watch_listed.upper() == "YES":
             raise AppError(status.HTTP_403_FORBIDDEN, ErrorCode.ACCOUNT_RESTRICTED, "Account cannot be opened at this time. Please visit a branch.")
+        # Also here, for a sign-up started before the check existed.
+        _require_adult(customer.date_of_birth)
 
         if settings.dojah_selfie_required:
             await self._check_selfie_cooldown(bvn)

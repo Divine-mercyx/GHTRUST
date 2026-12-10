@@ -9,7 +9,7 @@ import hmac
 import io
 import json
 
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal
 
 import pytest
@@ -660,8 +660,9 @@ class TestOverdue:
         from app.modules.loans.servicing import LoanServicingService
 
         loan = await booked_loan(api_client, db_session, admin_headers)
+        # Well after the first due date whatever day the suite runs (1 January failed in December).
         processed = await LoanServicingService(db_session).refresh_open_loans(
-            today=date(loan.disbursement_date.year + 1, 1, 1)
+            today=loan.disbursement_date + timedelta(days=75)
         )
         assert processed == 1
         await db_session.refresh(loan)

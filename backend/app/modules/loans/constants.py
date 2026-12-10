@@ -16,6 +16,17 @@ ASSET_LOAN = "asset_loan"
 LPO_LOAN = "lpo_invoice_financing"
 CLUSTER_LOAN = "cluster_group_loan"
 
+# Personal loans run for at least 3 months: GH Trust's rule, and Google Play's personal
+# loan policy (no full repayment within 60 days). Business financing is exempt. Every other
+# product, including any new one staff create, counts as personal.
+BUSINESS_LOAN_CODES = frozenset({BUSINESS_LOAN, LPO_LOAN, CLUSTER_LOAN})
+MIN_PERSONAL_TENURE_MONTHS = 3
+
+
+def min_tenure_months(product_code: str | None) -> int:
+    """Shortest tenure in months a product may be lent for."""
+    return 1 if product_code in BUSINESS_LOAN_CODES else MIN_PERSONAL_TENURE_MONTHS
+
 # Universal + product-specific document type codes
 DOC_VALID_ID = "valid_id"
 DOC_BVN = "bvn"

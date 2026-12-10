@@ -22,6 +22,7 @@ from app.modules.loans.constants import (
     LPO_LOAN,
     MAX_GROUP_MEMBERS,
     SECURITY_DOCUMENT_TYPES,
+    min_tenure_months,
 )
 from app.modules.loans.models import (
     ApplicationCollateral,
@@ -155,6 +156,14 @@ class LoanService:
                 status.HTTP_409_CONFLICT,
                 ErrorCode.PRODUCT_EXISTS,
                 f"A loan product with the code '{payload.code}' already exists.",
+            )
+        shortest = min_tenure_months(payload.code)
+        if payload.max_tenure_days and payload.max_tenure_days < shortest * DAYS_PER_MONTH:
+            raise AppError(
+                status.HTTP_422_UNPROCESSABLE_ENTITY,
+                "VALIDATION_ERROR",
+                f"Personal loans must allow at least {shortest} months, so the longest tenure "
+                f"can't be shorter than that.",
             )
         product = LoanProduct(
             code=payload.code,
@@ -831,6 +840,13 @@ class LoanService:
             }
             application.repayment_cadence = payload.repayment_cadence.value
         if payload.tenure_months is not None:
+            shortest = min_tenure_months(application.product.code if application.product else None)
+            if payload.tenure_months < shortest:
+                raise AppError(
+                    status.HTTP_422_UNPROCESSABLE_ENTITY,
+                    "VALIDATION_ERROR",
+                    f"This product's minimum tenure is {shortest} months.",
+                )
             changes["tenure_months"] = {
                 "from": application.approved_tenure_months,
                 "to": payload.tenure_months,
@@ -1086,6 +1102,9 @@ class LoanService:
         # than at disbursement after staff have approved the application.
         tenure = resolve_tenure_months(application)
         max_days = application.product.max_tenure_days
+        shortest = min_tenure_months(application.product.code)
+        if tenure and tenure < shortest:
+            errors.append(f"Tenure of {tenure} month{'s' if tenure != 1 else ''} is below this product's minimum of {shortest} months")
         if tenure and max_days and tenure * DAYS_PER_MONTH > max_days:
             max_months = max(max_days // DAYS_PER_MONTH, 1)
             errors.append(f"Tenure of {tenure} months exceeds this product's maximum of {max_months} months")
