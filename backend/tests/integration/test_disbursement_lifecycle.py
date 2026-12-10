@@ -9,7 +9,7 @@ import hmac
 import io
 import json
 
-from datetime import date, timedelta
+from datetime import timedelta
 from decimal import Decimal
 
 import pytest
